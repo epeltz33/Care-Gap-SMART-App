@@ -1,10 +1,12 @@
 # CareGap
 
+[![CI](https://github.com/epeltz33/Care-Gap-SMART-App/actions/workflows/ci.yml/badge.svg)](https://github.com/epeltz33/Care-Gap-SMART-App/actions/workflows/ci.yml)
+
 A SMART on FHIR application that finds gaps in preventive and chronic-disease care, such as a diabetic patient with no HbA1c in the past year or an overdue screening, and shows the clinical evidence behind each one.
 
 > **Synthetic data only.** This project uses Synthea-generated patients and public FHIR sandboxes. It has never touched real patient data.
 
-**Status:** 🚧 In development (Phase 1 of 4)
+**Status:** 🚧 In development. Project scaffold is done; the SMART launch (Phase 1) is next. See the [roadmap](#roadmap).
 
 ## Why this exists
 
@@ -46,7 +48,7 @@ Python · Flask · SQLAlchemy/Alembic · PostgreSQL · React (Vite) · FHIR R4 �
 
 ## Getting started
 
-Prerequisites: Python 3.12, Node 20+, Docker.
+Prerequisites: Python 3.12, Node 22, Docker.
 
 ```bash
 git clone https://github.com/epeltz33/Care-Gap-SMART-App.git
@@ -54,7 +56,6 @@ cd Care-Gap-SMART-App
 cp .env.example .env            # fill in your SMART client ID and Flask secret
 
 docker compose up -d            # Postgres + local HAPI FHIR server
-python scripts/load_synthea.py ./synthea-output
 
 cd backend
 python -m venv .venv && source .venv/bin/activate
@@ -63,24 +64,35 @@ alembic upgrade head
 flask --app app run --debug
 
 cd ../frontend
-npm install && npm run dev
+npm install && npm run dev      # open http://localhost:5173
+```
+
+By default `.env.example` points at the public [SMART Health IT sandbox](https://launch.smarthealthit.org), so you don't need any local patient data to start. To use the local HAPI server instead, generate patients with [Synthea](https://github.com/synthetichealth/synthea), load them, and set `FHIR_BASE_URL` to `HAPI_BASE_URL`:
+
+```bash
+python scripts/load_synthea.py ./synthea-output
 ```
 
 ## Testing
 
-- **Unit tests** evaluate care-gap rules against small Synthea fixture bundles.
-- **Integration tests** run against a real HAPI FHIR server in Docker, seeded with synthetic patients. This runs in CI on every pull request.
+Unit tests run in GitHub Actions on every pull request, along with a production build of the frontend.
 
 ```bash
 cd backend && pytest tests/unit
-cd backend && pytest tests/integration   # requires docker compose up
 ```
+
+Planned as the project grows:
+
+- **Rule tests** (Phase 2): each care-gap rule evaluated against small Synthea fixture bundles.
+- **Integration tests** (Phase 3): run in CI against a real HAPI FHIR server in Docker, seeded with synthetic patients ([decision 007](docs/decisions.md)).
 
 ## Roadmap
 
-- [ ] **Phase 1**: Standalone SMART launch; patient summary (demographics, conditions, labs)
-- [ ] **Phase 2**: Rules engine and care-gap dashboard with evidence
-- [ ] **Phase 3**: Role-based access, audit log, HAPI-backed integration tests in CI, deployment
+- [x] **Phase 0**: Project scaffold, CI, first database migration, design decision log
+- [ ] **Phase 1**: Standalone SMART launch (discovery, PKCE, token exchange, refresh); patient summary (demographics, conditions, labs)
+- [ ] **Phase 1.5**: Deploy a live demo
+- [ ] **Phase 2**: Rules engine and care-gap dashboard with evidence, with rules modeled on published quality measures (e.g., CMS122 diabetes A1c, CMS125 breast cancer screening)
+- [ ] **Phase 3**: Role-based access, audit log on every FHIR read, HAPI-backed integration tests in CI
 - [ ] **Phase 4**: EHR launch; run against Epic's FHIR sandbox (open.epic)
 
 ## License

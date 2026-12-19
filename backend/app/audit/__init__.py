@@ -1,4 +1,4 @@
-"""Audit logging for patient-data access (CLAUDE.md rule 4)."""
+"""Audit logging for patient-data access (see README: every patient-data access is logged)."""
 
 from ..extensions import db
 from ..models import AuditLog

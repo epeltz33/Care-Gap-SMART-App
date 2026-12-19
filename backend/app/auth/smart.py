@@ -1,7 +1,7 @@
 """SMART App Launch v2: discovery, authorize redirect, callback, token refresh.
 
-Implemented by hand (docs/decisions.md 006). Not written yet: per CLAUDE.md,
-this module is built in small, reviewed steps after the approach is approved.
+Implemented by hand (docs/decisions.md 006). Not written yet: this module is
+built in small, tested steps, one stage of the flow at a time.
 
 Planned flow (standalone launch):
   1. GET /auth/launch   -> discover endpoints from
