@@ -25,6 +25,15 @@ if config.config_file_name is not None:
 config.set_main_option("sqlalchemy.url", Config.SQLALCHEMY_DATABASE_URI)
 target_metadata = db.metadata
 
+# Flask-Session creates and owns the "sessions" table when the app starts, so it
+# is not in db.metadata here. Without this filter, autogenerate sees it as a
+# table that should not exist and writes a drop_table("sessions").
+FLASK_SESSION_TABLE = "sessions"
+
+
+def include_object(obj, name, type_, reflected, compare_to):
+    return not (type_ == "table" and name == FLASK_SESSION_TABLE)
+
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
@@ -49,6 +58,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -70,7 +80,9 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection,
+            target_metadata=target_metadata,
+            include_object=include_object,
         )
 
         with context.begin_transaction():
