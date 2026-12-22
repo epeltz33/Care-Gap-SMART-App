@@ -4,7 +4,8 @@ Callers pass the access token in; this module never reads or stores tokens
 itself, so the session remains the only place they live.
 """
 
-from typing import Any, Iterator
+from typing import Any
+from collections.abc import Iterator
 
 import requests
 
@@ -38,7 +39,12 @@ class FhirClient:
         resp = self.http.get(f"{self.base_url}/{resource_type}", params=params, timeout=DEFAULT_TIMEOUT)
         resp.raise_for_status()
         bundle = resp.json()
-
-        # TODO(human): yield each entry's resource from this bundle, then follow
-        # the "next" link page by page until there is none.
+        for entry in bundle['entry']: # yield each entry's resource from this bundle
+            yield entry['resource']
+        while 'next' in bundle['link']: # follow the "next" link page by page until there is none
+            resp = self.http.get(bundle['link']['next']['url'], timeout=DEFAULT_TIMEOUT)
+            resp.raise_for_status()
+            bundle = resp.json()
+            for entry in bundle['entry']:
+                yield entry['resource']
         raise NotImplementedError
