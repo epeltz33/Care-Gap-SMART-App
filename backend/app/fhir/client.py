@@ -4,8 +4,9 @@ Callers pass the access token in; this module never reads or stores tokens
 itself, so the session remains the only place they live.
 """
 
-from typing import Any
 from collections.abc import Iterator
+from typing import Any
+from urllib.parse import urljoin, urlsplit
 
 import requests
 
@@ -37,14 +38,30 @@ class FhirClient:
         Bundle.link where relation == "next". One page is never assumed complete.
         """
         resp = self.http.get(f"{self.base_url}/{resource_type}", params=params, timeout=DEFAULT_TIMEOUT)
-        resp.raise_for_status()
-        bundle = resp.json()
-        for entry in bundle['entry']: # yield each entry's resource from this bundle
-            yield entry['resource']
-        while 'next' in bundle['link']: # follow the "next" link page by page until there is none
-            resp = self.http.get(bundle['link']['next']['url'], timeout=DEFAULT_TIMEOUT)
+        while True:
             resp.raise_for_status()
             bundle = resp.json()
-            for entry in bundle['entry']:
-                yield entry['resource']
-        raise NotImplementedError
+
+            # "entry" is omitted, not empty, when a page has no results.
+            for entry in bundle.get("entry", []):
+                yield entry["resource"]
+
+            next_url = self._next_page_url(bundle)
+            if next_url is None:
+                return
+            # The next URL already carries the search params, so none are passed.
+            resp = self.http.get(next_url, timeout=DEFAULT_TIMEOUT)
+
+    def _next_page_url(self, bundle: dict[str, Any]) -> str | None:
+        """Return the Bundle's next-page URL, or None on the last page.
+
+        Every request carries the access token, so a next link that leaves the
+        FHIR server's origin is refused (docs/decisions.md 009).
+        """
+        for link in bundle.get("link", []):
+            if link.get("relation") == "next":
+                url = urljoin(f"{self.base_url}/", link["url"])
+                if urlsplit(url)[:2] != urlsplit(self.base_url)[:2]:  # (scheme, host:port)
+                    raise ValueError("FHIR server returned a next-page link on a different origin")
+                return url
+        return None

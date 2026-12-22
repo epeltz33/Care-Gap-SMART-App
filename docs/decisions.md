@@ -61,3 +61,9 @@ Short records of the design decisions behind CareGap: what was decided, why, and
 **Context:** Decision 001 needs a server-side store for tokens. The session cookie must also survive the OAuth callback, which arrives as a top-level cross-site redirect from the authorization server.
 **Decision:** Use Flask-Session with the SQLAlchemy backend, so sessions live in the Postgres instance we already run. The cookie is httpOnly, Secure (except local dev over http), and `SameSite=Lax`. `Strict` would drop the cookie on the callback redirect and lose the stored `state` and PKCE verifier.
 **Consequences:** No extra infrastructure (e.g., Redis). Expired sessions accumulate and need periodic cleanup. `Lax` still blocks the cookie on cross-site POSTs; the `state` check remains the CSRF defense for the callback.
+
+## 009 — Only follow paging links on the FHIR server's own origin
+**Date:** 2026-12-22 · **Status:** Accepted
+**Context:** The next-page URL in a search Bundle is chosen by the server, and the FHIR client sends the access token with every request. A bad or compromised link could send that token to another host, or over plain http.
+**Decision:** Follow a `next` link only if its scheme, host, and port match `FHIR_BASE_URL`. Otherwise raise an error instead of returning partial results, since missing data could look like a care gap.
+**Consequences:** A server that serves pages from a different host, or a misconfigured proxy, will fail until its base URL is fixed or this decision is superseded.

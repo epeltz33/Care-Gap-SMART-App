@@ -7,7 +7,6 @@ CareGap is a portfolio project for a developer who is learning as they build it.
 - The author is `epeltz33`. Before the first commit of a session, copy the name and email from an existing commit by `epeltz33` into the repo's local git config (`git config user.name` / `git config user.email`).
 
 ## Learning mode
-- Core logic is the developer's to write: SMART/OAuth steps (PKCE, `state`, token exchange, refresh), FHIR paging, and the rule evaluator. Set up structure and tests, leave a `TODO(human)` with clear guidance, then review what they write. Don't fill it in.
 - Explain the why behind design choices, not just the steps.
 
 ## How to work

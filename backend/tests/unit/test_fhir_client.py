@@ -1,5 +1,7 @@
 from unittest.mock import MagicMock
 
+import pytest
+
 from app.fhir.client import FhirClient
 
 
@@ -38,3 +40,24 @@ def test_search_follows_next_links():
 def test_search_handles_bundle_without_entries():
     client = _client_with_pages({"resourceType": "Bundle", "link": []})
     assert list(client.search("Observation", {"patient": "123"})) == []
+
+
+def test_search_handles_bundle_without_links():
+    client = _client_with_pages({"resourceType": "Bundle"})
+    assert list(client.search("Observation", {"patient": "123"})) == []
+
+
+def test_search_continues_past_an_empty_page():
+    client = _client_with_pages(
+        {"link": [{"relation": "next", "url": "https://fhir.example/r4?page=2"}]},
+        _bundle(["a"]),
+    )
+    assert [r["id"] for r in client.search("Observation", {"patient": "123"})] == ["a"]
+
+
+@pytest.mark.parametrize("url", ["https://evil.example/r4?page=2", "http://fhir.example/r4?page=2"])
+def test_search_never_sends_token_to_another_origin(url):
+    client = _client_with_pages(_bundle(["a"], next_url=url), _bundle(["b"]))
+    with pytest.raises(ValueError, match="different origin"):
+        list(client.search("Observation", {"patient": "123"}))
+    assert client.http.get.call_count == 1
