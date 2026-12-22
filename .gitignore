@@ -1,0 +1,21 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Synthea output (never committed; see docs/decisions.md 007)
+synthea-output/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
